@@ -12,24 +12,79 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 
 // --- MOCK DATA ---
-const MOCK_EVENTS = [
+const MOCK_EVENTS_NEAR_YOU = [
   { 
     id: 1, 
     title: 'Lakers vs. Warriors', 
     sport: 'Basketball', 
-    date: 'Tonight, 7:30 PM', 
+    date: '2026-03-20T19:30:00',
+    displayDate: 'Tonight, 7:30 PM',
     location: 'Crypto.com Arena', 
+    city: 'Los Angeles',
+    state: 'CA',
+    teams: ['Lakers', 'Warriors'],
+    players: ['LeBron James', 'Stephen Curry', 'Anthony Davis'],
     attendees: 142,
     image: 'https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&q=80&w=800&h=400'
   },
   { 
     id: 2, 
+    title: 'LA Galaxy vs. LAFC', 
+    sport: 'Soccer', 
+    date: '2026-03-21T17:00:00',
+    displayDate: 'Sat, 5:00 PM',
+    location: 'Dignity Health Sports Park', 
+    city: 'Carson',
+    state: 'CA',
+    teams: ['LA Galaxy', 'LAFC'],
+    players: ['Marco Reus', 'Denis Bouanga'],
+    attendees: 210,
+    image: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&q=80&w=800&h=400'
+  },
+];
+
+const MOCK_EVENTS_USA = [
+  { 
+    id: 3, 
     title: 'US Open: Quarterfinals', 
     sport: 'Tennis', 
-    date: 'Tomorrow, 2:00 PM', 
+    date: '2026-03-22T14:00:00',
+    displayDate: 'Tomorrow, 2:00 PM',
     location: 'Arthur Ashe Stadium', 
+    city: 'Queens',
+    state: 'NY',
+    teams: [],
+    players: ['Carlos Alcaraz', 'Jannik Sinner'],
     attendees: 86,
     image: 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&q=80&w=800&h=400'
+  },
+  { 
+    id: 4, 
+    title: 'Super Bowl LIX', 
+    sport: 'Football', 
+    date: '2026-02-09T15:30:00',
+    displayDate: 'Feb 9, 2025',
+    location: 'Caesars Superdome', 
+    city: 'New Orleans',
+    state: 'LA',
+    teams: ['Chiefs', 'Eagles'],
+    players: ['Patrick Mahomes', 'Jalen Hurts'],
+    attendees: 1500,
+    image: 'https://images.unsplash.com/photo-1566577739112-5180d4bf9390?auto=format&fit=crop&q=80&w=800&h=400'
+  },
+  { 
+    id: 5, 
+    title: 'Kentucky Derby', 
+    sport: 'Horse Racing', 
+    date: '2026-05-03T12:00:00',
+    displayDate: 'May 3, 2025',
+    location: 'Churchill Downs', 
+    city: 'Louisville',
+    state: 'KY',
+    teams: [],
+    players: [],
+    attendees: 450,
+    image: 'https://images.unsplash.com/photo-1534445867742-43195f401b6c?auto=format&fit=crop&q=80&w=800&h=400'
   },
 ];
 
@@ -48,6 +103,8 @@ const ICEBREAKERS = [
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [activeEvent, setActiveEvent] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showCalendar, setShowCalendar] = useState(false);
   const [hasOptedInChat, setHasOptedInChat] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
   const [chatLog, setChatLog] = useState([
@@ -55,6 +112,18 @@ export default function App() {
     { user: 'Marcus T.', text: 'Anyone want to grab a beer at halftime?', type: 'msg' },
     { user: 'Sarah J.', text: 'I\'m down! Meet by the east concourse?', type: 'msg' }
   ]);
+
+  const [wavesSent, setWavesSent] = useState<number>(0);
+  const WAVE_LIMIT = 3;
+
+  const handleWave = (buddyName: string) => {
+    if (wavesSent >= WAVE_LIMIT) {
+      return;
+    }
+    setWavesSent(prev => prev + 1);
+    // In a real app, this would trigger a notification/database update
+    console.log(`Waved at ${buddyName}`);
+  };
 
   const [userProfile] = useState({
     name: 'Jordan',
@@ -94,74 +163,163 @@ export default function App() {
   };
 
   const TopBar = ({ title, showBack }: { title: string, showBack: boolean }) => (
-    <div className="bg-slate-900 text-white p-4 sticky top-0 z-50 flex items-center justify-between shadow-md h-16">
-      <div className="flex items-center flex-1">
-        {showBack && (
-          <button onClick={() => setActiveEvent(null)} className="mr-3 p-1 hover:bg-slate-800 rounded-full transition-colors">
-            <ChevronLeft size={24} />
-          </button>
-        )}
-        <h1 className="text-xl font-bold tracking-tight truncate">{title}</h1>
+    <div className="bg-slate-900 text-white p-4 sticky top-0 z-50 flex flex-col shadow-md min-h-16">
+      <div className="flex items-center justify-between w-full mb-2">
+        <div className="flex items-center flex-1">
+          {showBack && (
+            <button onClick={() => { setActiveEvent(null); setShowCalendar(false); }} className="mr-3 p-1 hover:bg-slate-800 rounded-full transition-colors">
+              <ChevronLeft size={24} />
+            </button>
+          )}
+          <h1 className="text-xl font-bold tracking-tight truncate">{title}</h1>
+        </div>
+        <div className="w-10 h-10 bg-red-800 rounded-full flex items-center justify-center shrink-0 overflow-hidden shadow-sm border border-white/20">
+          <Trophy size={20} className="text-white" />
+        </div>
       </div>
-      <div className="w-10 h-10 bg-red-800 rounded-full flex items-center justify-center shrink-0 overflow-hidden shadow-sm border border-white/20">
-        <Trophy size={20} className="text-white" />
-      </div>
+      
+      {activeTab === 'home' && !activeEvent && (
+        <div className="relative mt-1">
+          <input 
+            type="text"
+            placeholder="Search players, teams, stadiums..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-slate-800 border-none rounded-xl py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-red-800 transition-all placeholder:text-slate-500"
+          />
+          <Sparkles size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+        </div>
+      )}
     </div>
   );
 
   // --- VIEWS ---
 
-  const HomeView = () => (
-    <motion.div 
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-4 space-y-6 pb-24"
-    >
-      <div className="bg-gradient-to-r from-red-800 to-red-700 rounded-2xl p-5 text-white shadow-lg">
-        <h2 className="text-2xl font-bold mb-2">Never attend alone.</h2>
-        <p className="text-red-50 mb-4 text-sm">Find your verified game-day crew and skip the solo anxiety.</p>
-        <button 
-          onClick={() => setActiveTab('buddies')}
-          className="bg-white text-red-800 px-4 py-2 rounded-full font-bold text-sm shadow-sm hover:bg-slate-50 transition active:scale-95"
-        >
-          Find a Buddy
-        </button>
-      </div>
+  const HomeView = () => {
+    const filteredNearYou = MOCK_EVENTS_NEAR_YOU.filter(event => {
+      const query = searchQuery.toLowerCase();
+      return (
+        event.title.toLowerCase().includes(query) ||
+        event.sport.toLowerCase().includes(query) ||
+        event.location.toLowerCase().includes(query) ||
+        event.city.toLowerCase().includes(query) ||
+        event.state.toLowerCase().includes(query) ||
+        event.teams.some(t => t.toLowerCase().includes(query)) ||
+        event.players.some(p => p.toLowerCase().includes(query))
+      );
+    });
 
-      <div>
-        <div className="flex justify-between items-end mb-4">
-          <h3 className="text-lg font-bold text-slate-800">Trending Events Near You</h3>
-          <span className="text-sm text-red-800 font-semibold cursor-pointer">See all</span>
+    const filteredUSA = MOCK_EVENTS_USA.filter(event => {
+      const query = searchQuery.toLowerCase();
+      return (
+        event.title.toLowerCase().includes(query) ||
+        event.sport.toLowerCase().includes(query) ||
+        event.location.toLowerCase().includes(query) ||
+        event.city.toLowerCase().includes(query) ||
+        event.state.toLowerCase().includes(query) ||
+        event.teams.some(t => t.toLowerCase().includes(query)) ||
+        event.players.some(p => p.toLowerCase().includes(query))
+      );
+    });
+
+    const renderEventCard = (event: any) => (
+      <div 
+        key={event.id} 
+        onClick={() => setActiveEvent(event)}
+        className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden cursor-pointer active:scale-[0.98] transition-transform"
+      >
+        <div className="h-40 w-full bg-slate-200 relative">
+          <img src={event.image} alt={event.title} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+          <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-sm text-white px-2 py-1 rounded-md text-xs font-semibold flex items-center gap-1">
+            <Users size={12} /> {event.attendees} attending
+          </div>
         </div>
-        <div className="space-y-4">
-          {MOCK_EVENTS.map(event => (
-            <div 
-              key={event.id} 
-              onClick={() => setActiveEvent(event)}
-              className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden cursor-pointer active:scale-[0.98] transition-transform"
-            >
-              <div className="h-40 w-full bg-slate-200 relative">
-                <img src={event.image} alt={event.title} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-sm text-white px-2 py-1 rounded-md text-xs font-semibold flex items-center gap-1">
-                  <Users size={12} /> {event.attendees} attending
-                </div>
-              </div>
-              <div className="p-4">
-                <div className="text-xs font-bold text-red-800 uppercase tracking-wider mb-1">{event.sport}</div>
-                <h4 className="font-bold text-slate-900 text-lg mb-2">{event.title}</h4>
-                <div className="flex items-center text-slate-500 text-sm mb-1 gap-2">
-                  <Calendar size={14} /> {event.date}
-                </div>
-                <div className="flex items-center text-slate-500 text-sm gap-2">
-                  <MapPin size={14} /> {event.location}
-                </div>
-              </div>
+        <div className="p-4">
+          <div className="text-xs font-bold text-red-800 uppercase tracking-wider mb-1">{event.sport}</div>
+          <h4 className="font-bold text-slate-900 text-lg mb-2">{event.title}</h4>
+          <div className="flex items-center text-slate-500 text-sm mb-1 gap-2">
+            <Calendar size={14} /> {event.displayDate}
+          </div>
+          <div className="flex items-center text-slate-500 text-sm gap-2">
+            <MapPin size={14} /> {event.location}, {event.city}, {event.state}
+          </div>
+          {event.players.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1">
+              {event.players.slice(0, 2).map((p: string) => (
+                <span key={p} className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-medium">
+                  {p}
+                </span>
+              ))}
+              {event.players.length > 2 && (
+                <span className="text-[10px] text-slate-400 px-1">+{event.players.length - 2} more</span>
+              )}
             </div>
-          ))}
+          )}
         </div>
       </div>
-    </motion.div>
-  );
+    );
+
+    return (
+      <motion.div 
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="p-4 space-y-8 pb-24"
+      >
+        {searchQuery === '' && (
+          <div className="bg-gradient-to-r from-red-800 to-red-700 rounded-2xl p-5 text-white shadow-lg">
+            <h2 className="text-2xl font-bold mb-2">Never attend alone.</h2>
+            <p className="text-red-50 mb-4 text-sm">Find your verified game-day crew and skip the solo anxiety.</p>
+            <button 
+              onClick={() => setActiveTab('buddies')}
+              className="bg-white text-red-800 px-4 py-2 rounded-full font-bold text-sm shadow-sm hover:bg-slate-50 transition active:scale-95"
+            >
+              Find a Buddy
+            </button>
+          </div>
+        )}
+
+        {/* Near You Section */}
+        {(filteredNearYou.length > 0 || searchQuery === '') && (
+          <div>
+            <div className="flex justify-between items-end mb-4">
+              <h3 className="text-lg font-bold text-slate-800">
+                {searchQuery ? 'Results Near You' : 'Trending Events Near You'}
+              </h3>
+              {!searchQuery && <span className="text-sm text-red-800 font-semibold cursor-pointer">See all</span>}
+            </div>
+            <div className="space-y-4">
+              {filteredNearYou.map(renderEventCard)}
+            </div>
+          </div>
+        )}
+
+        {/* USA Section */}
+        {(filteredUSA.length > 0 || searchQuery === '') && (
+          <div>
+            <div className="flex justify-between items-end mb-4">
+              <h3 className="text-lg font-bold text-slate-800">
+                {searchQuery ? 'Results in USA' : 'Trending Events in the USA'}
+              </h3>
+              {!searchQuery && <span className="text-sm text-red-800 font-semibold cursor-pointer">See all</span>}
+            </div>
+            <div className="space-y-4">
+              {filteredUSA.map(renderEventCard)}
+            </div>
+          </div>
+        )}
+
+        {searchQuery !== '' && filteredNearYou.length === 0 && filteredUSA.length === 0 && (
+          <div className="text-center py-12">
+            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
+              <Sparkles size={32} />
+            </div>
+            <h3 className="text-lg font-bold text-slate-800">No events found</h3>
+            <p className="text-slate-500 text-sm">Try searching for a different player, team, or city.</p>
+          </div>
+        )}
+      </motion.div>
+    );
+  };
 
   const BuddiesView = () => (
     <motion.div 
@@ -169,7 +327,12 @@ export default function App() {
       animate={{ opacity: 1, x: 0 }}
       className="p-4 space-y-4 pb-24"
     >
-      <h2 className="text-xl font-bold text-slate-900 mb-2">Your Top Matches</h2>
+      <div className="flex justify-between items-center mb-2">
+        <h2 className="text-xl font-bold text-slate-900">Your Top Matches</h2>
+        <div className="bg-slate-100 px-3 py-1 rounded-full text-[10px] font-bold text-slate-500">
+          Waves: {wavesSent}/{WAVE_LIMIT}
+        </div>
+      </div>
       <p className="text-slate-500 text-sm mb-6">Based on your sports preferences and viewing style.</p>
       
       {MOCK_BUDDIES.map(buddy => (
@@ -192,8 +355,31 @@ export default function App() {
               <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-1 rounded-md">{buddy.lookingFor}</span>
             </div>
           </div>
+          <button 
+            onClick={() => handleWave(buddy.name)}
+            disabled={wavesSent >= WAVE_LIMIT}
+            className={`p-2 rounded-full transition-all ${
+              wavesSent >= WAVE_LIMIT 
+                ? 'bg-slate-50 text-slate-300 cursor-not-allowed' 
+                : 'bg-red-50 text-red-800 hover:bg-red-100 active:scale-90'
+            }`}
+          >
+            <Flame size={20} className={wavesSent >= WAVE_LIMIT ? 'opacity-30' : ''} />
+          </button>
         </div>
       ))}
+
+      {wavesSent >= WAVE_LIMIT && (
+        <motion.div 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-amber-50 border border-amber-100 p-3 rounded-xl text-center"
+        >
+          <p className="text-xs text-amber-700 font-medium">
+            Daily wave limit reached! Come back tomorrow to connect with more fans.
+          </p>
+        </motion.div>
+      )}
     </motion.div>
   );
 
@@ -316,6 +502,86 @@ export default function App() {
     </motion.div>
   );
 
+  const CalendarView = ({ event }: { event: any, key?: string }) => {
+    const daysInMonth = 31; 
+    const eventDate = new Date(event.date);
+    const eventDay = eventDate.getDate();
+    
+    return (
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="p-4 space-y-6 pb-24"
+      >
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-xl font-bold text-slate-900">March 2026</h3>
+            <div className="flex gap-2">
+              <button className="p-2 hover:bg-slate-100 rounded-lg text-slate-400"><ChevronLeft size={20} /></button>
+              <button className="p-2 hover:bg-slate-100 rounded-lg text-slate-400 rotate-180"><ChevronLeft size={20} /></button>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-7 gap-2 mb-2">
+            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => (
+              <div key={d} className="text-center text-[10px] font-bold text-slate-400 uppercase">{d}</div>
+            ))}
+          </div>
+          
+          <div className="grid grid-cols-7 gap-2">
+            {Array.from({ length: daysInMonth }).map((_, i) => {
+              const day = i + 1;
+              const isEventDay = day === eventDay;
+              return (
+                <div 
+                  key={day}
+                  className={`aspect-square flex flex-col items-center justify-center rounded-xl text-sm font-medium transition-all
+                    ${isEventDay ? 'bg-red-800 text-white shadow-md scale-110 z-10' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}
+                >
+                  {day}
+                  {isEventDay && <div className="w-1 h-1 bg-white rounded-full mt-0.5" />}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        
+        <div className="bg-red-50 border border-red-100 rounded-2xl p-4 flex items-start gap-4">
+          <div className="bg-red-800 text-white p-2 rounded-lg">
+            <Calendar size={20} />
+          </div>
+          <div>
+            <h4 className="font-bold text-red-900">Event Scheduled</h4>
+            <p className="text-sm text-red-700/80">{event.title} at {event.location}</p>
+            <p className="text-xs text-red-600 mt-1 font-medium">{event.displayDate}</p>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+          <h4 className="font-bold text-slate-900 mb-3">Buddy Availability</h4>
+          <div className="space-y-3">
+            {MOCK_BUDDIES.slice(0, 2).map(buddy => (
+              <div key={buddy.id} className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold">{buddy.avatar}</div>
+                  <span className="text-sm font-medium text-slate-700">{buddy.name}</span>
+                </div>
+                <span className="text-[10px] bg-green-100 text-green-700 px-2 py-1 rounded-full font-bold">Available</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <button 
+          onClick={() => setShowCalendar(false)}
+          className="w-full bg-slate-900 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-slate-800 transition active:scale-95"
+        >
+          Back to Details
+        </button>
+      </motion.div>
+    );
+  };
+
   const EventDetailView = () => (
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
@@ -342,8 +608,8 @@ export default function App() {
       <div className="p-4 space-y-6">
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
           <div>
-            <div className="text-sm font-semibold text-slate-800">{activeEvent.date}</div>
-            <div className="text-sm text-slate-500">{activeEvent.location}</div>
+            <div className="text-sm font-semibold text-slate-800">{activeEvent.displayDate}</div>
+            <div className="text-sm text-slate-500">{activeEvent.location}, {activeEvent.city}</div>
           </div>
           <div className="text-center">
             <div className="text-xl font-black text-red-800">{activeEvent.attendees}</div>
@@ -373,7 +639,14 @@ export default function App() {
 
         {/* Event Actions */}
         <div className="space-y-3">
-          <button className="w-full bg-slate-900 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-slate-800 transition shadow-md active:scale-95">
+          <button 
+            onClick={() => setShowCalendar(true)}
+            className="w-full bg-slate-900 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-slate-800 transition shadow-md active:scale-95"
+          >
+            <Calendar size={18} /> View Event Calendar & Availability
+          </button>
+          
+          <button className="w-full bg-red-800 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-red-900 transition shadow-md active:scale-95">
             <Users size={18} /> Find a Solo Buddy for this Game
           </button>
           
@@ -479,7 +752,11 @@ export default function App() {
         <div className="flex-1 overflow-y-auto">
           <AnimatePresence mode="wait">
             {activeEvent ? (
-              <EventDetailView key="detail" />
+              showCalendar ? (
+                <CalendarView key="calendar" event={activeEvent} />
+              ) : (
+                <EventDetailView key="detail" />
+              )
             ) : (
               <div key="tabs">
                 {activeTab === 'home' && <HomeView />}
